@@ -255,3 +255,14 @@ def approve_mural(id_mural):
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port)
+
+@app.route('/api/admin/login', methods=['POST'])
+def admin_login():
+    datos = request.get_json()
+    password_ingresada = datos.get('password', '')
+    password_real = os.environ.get('ADMIN_PASSWORD')
+
+    if password_real and password_ingresada == password_real:
+        return jsonify({"status": "ok", "mensaje": "Acceso concedido"}), 200
+    else:
+        return jsonify({"status": "error", "mensaje": "Contraseña incorrecta"}), 401
