@@ -1,23 +1,21 @@
 import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-import mysql.connector
+import pymysql
+import pymysql.cursors
 
 app = Flask(__name__)
 CORS(app)
 
-db_config = {
-    'host': os.environ.get('DB_HOST'),
-    'port': int(os.environ.get('DB_PORT', 3306)),
-    'user': os.environ.get('DB_USER'),
-    'password': os.environ.get('DB_PASSWORD'),
-    'database': os.environ.get('DB_NAME'),
-    'auth_plugin': 'caching_sha2_password',
-    'ssl_disabled': True
-}
-
 def get_db_connection():
-    return mysql.connector.connect(**db_config)
+    return pymysql.connect(
+        host=os.environ.get('DB_HOST'),
+        port=int(os.environ.get('DB_PORT', 3306)),
+        user=os.environ.get('DB_USER'),
+        password=os.environ.get('DB_PASSWORD'),
+        database=os.environ.get('DB_NAME'),
+        cursorclass=pymysql.cursors.DictCursor
+    )
 
 # -------------------------------------------------------------
 # RUTAS DE LA API
@@ -41,7 +39,7 @@ def admin_login():
 def get_murals():
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         cursor.execute("SELECT * FROM murales WHERE estatus = 'aprobado' ORDER BY fecha_registro DESC")
         murals = cursor.fetchall()
         
@@ -95,7 +93,7 @@ def register():
     data = request.json
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         
         cursor.execute("SELECT id_usuario FROM usuarios WHERE email = %s", (data['email'],))
         if cursor.fetchone():
@@ -127,7 +125,7 @@ def login():
     data = request.json
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         
         cursor.execute("""
             SELECT id_usuario, nombre_tag, email, rol, nivel_puntos 
@@ -208,7 +206,7 @@ def delete_mural(id_mural):
 def get_pending():
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         cursor.execute("SELECT * FROM murales WHERE estatus = 'pendiente' ORDER BY fecha_registro DESC")
         pending = cursor.fetchall()
         cursor.close()
@@ -221,7 +219,7 @@ def get_pending():
 def get_users_admin():
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         cursor.execute("SELECT id_usuario, nombre_tag, email, rol, nivel_puntos FROM usuarios ORDER BY id_usuario DESC")
         users = cursor.fetchall()
         cursor.close()
@@ -247,7 +245,7 @@ def verify_artist(id_usuario):
 def approve_mural(id_mural):
     try:
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor()
         
         cursor.execute("UPDATE murales SET estatus = 'aprobado' WHERE id_mural = %s", (id_mural,))
         
