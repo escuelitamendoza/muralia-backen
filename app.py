@@ -12,6 +12,7 @@ db_config = {
     'user': os.environ.get('DB_USER'),
     'password': os.environ.get('DB_PASSWORD'),
     'database': os.environ.get('DB_NAME'),
+    'auth_plugin': 'caching_sha2_password',
     'ssl_disabled': True
 }
 
